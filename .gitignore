@@ -31,6 +31,13 @@
 *.out
 *.app
 .DS_Store
+
+# ESP-IDF build artifacts
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+
 # Exclude private configuration files with credentials
 config.json
 *.json

@@ -1,0 +1,134 @@
+menu "ESPCAMTRIP Configuration"
+
+    choice ESPCAMTRIP_RTCM_OUTPUT_MODE
+        prompt "RTCM Output Mode"
+        default ESPCAMTRIP_RTCM_OUTPUT_MAVLINK
+        help
+            Select how validated RTCM3 corrections are sent to the flight controller or GPS receiver.
+
+        config ESPCAMTRIP_RTCM_OUTPUT_MAVLINK
+            bool "MAVLink GPS_RTCM_DATA (ArduPilot / PX4)"
+
+        config ESPCAMTRIP_RTCM_OUTPUT_RAW
+            bool "Raw RTCM3 over UART (Direct ZED-F9P / NEO-M8P)"
+    endchoice
+
+    config ESPCAMTRIP_RTCM_RAW_BAUD_RATE
+        int "Raw RTCM UART baud rate"
+        default 115200
+        depends on ESPCAMTRIP_RTCM_OUTPUT_RAW
+
+    config ESPCAMTRIP_RTCM_RELAY_ALL_BANDS
+        bool "Relay L1 + L2 + L5 RTCM3 messages (ZED-F9P dual/tri-band)"
+        default y
+        help
+            When enabled, relays L1, L2, and L5 MSM/ephemeris RTCM3 messages.
+            Disable to restrict to L1-only messages (e.g. NEO-M9N).
+
+    choice ESPCAMTRIP_GPS_INPUT_MODE
+        prompt "GPS Input Mode"
+        default ESPCAMTRIP_GPS_INPUT_RAW
+        help
+            Select whether GPS position is read as raw NMEA from a GNSS receiver or via MAVLink from a flight controller.
+
+        config ESPCAMTRIP_GPS_INPUT_RAW
+            bool "Raw NMEA over UART"
+
+        config ESPCAMTRIP_GPS_INPUT_MAVLINK
+            bool "MAVLink GPS_RAW_INT / GLOBAL_POSITION_INT"
+    endchoice
+
+    config ESPCAMTRIP_GPS_UART_BAUD_RATE
+        int "GPS UART baud rate"
+        default 115200
+
+    config ESPCAMTRIP_MAVLINK_UART_BAUD_RATE
+        int "MAVLink UART baud rate"
+        default 57600
+
+    config ESPCAMTRIP_NTRIP_ATLAS_ENABLED
+        bool "Enable NTRIP Atlas automatic service discovery"
+        default y
+        help
+            Uses the bundled NTRIP Atlas component (122 global services) to automatically discover nearby NTRIP casters.
+
+    config ESPCAMTRIP_APRILTAG_ENABLED
+        bool "Enable AprilTag detection (tag36h11)"
+        default y
+        help
+            Enable AprilTag detection in LANDING mode using the bundled apriltag component.
+
+    menu "Pin Configuration (XIAO ESP32S3 Sense)"
+
+        config ESPCAMTRIP_PIN_CAPTURE_BTN
+            int "Capture button GPIO (active low)"
+            default 1
+
+        config ESPCAMTRIP_PIN_UPLOAD_BTN
+            int "Upload button GPIO (active low)"
+            default 2
+
+        config ESPCAMTRIP_PIN_LED_STATUS
+            int "Status LED GPIO (-1 to disable; GPIO21 is shared with Sense SD CS)"
+            default -1
+
+        config ESPCAMTRIP_PIN_GPS_UART_TX
+            int "GPS / Raw RTCM UART1 TX GPIO"
+            default 5
+
+        config ESPCAMTRIP_PIN_GPS_UART_RX
+            int "GPS UART1 RX GPIO"
+            default 6
+
+        config ESPCAMTRIP_PIN_MAVLINK_UART_TX
+            int "MAVLink UART2 TX GPIO"
+            default 43
+
+        config ESPCAMTRIP_PIN_MAVLINK_UART_RX
+            int "MAVLink UART2 RX GPIO"
+            default 44
+
+        config ESPCAMTRIP_PIN_BATTERY_ADC
+            int "Battery ADC1 GPIO (-1 to disable)"
+            default -1
+
+    endmenu
+
+    menu "SD Card Configuration"
+
+        choice ESPCAMTRIP_SD_MODE
+            prompt "SD Card Bus Mode"
+            default ESPCAMTRIP_SD_MODE_SDSPI
+            help
+                XIAO ESP32S3 Sense expansion board wires its microSD slot over SPI (MOSI=9, MISO=8, CLK=7, CS=21).
+
+            config ESPCAMTRIP_SD_MODE_SDSPI
+                bool "SDSPI (XIAO ESP32S3 Sense onboard microSD)"
+
+            config ESPCAMTRIP_SD_MODE_SDMMC
+                bool "SD_MMC (1-bit)"
+        endchoice
+
+        config ESPCAMTRIP_SD_SPI_MOSI
+            int "SD SPI MOSI GPIO"
+            default 9
+            depends on ESPCAMTRIP_SD_MODE_SDSPI
+
+        config ESPCAMTRIP_SD_SPI_MISO
+            int "SD SPI MISO GPIO"
+            default 8
+            depends on ESPCAMTRIP_SD_MODE_SDSPI
+
+        config ESPCAMTRIP_SD_SPI_CLK
+            int "SD SPI CLK GPIO"
+            default 7
+            depends on ESPCAMTRIP_SD_MODE_SDSPI
+
+        config ESPCAMTRIP_SD_SPI_CS
+            int "SD SPI CS GPIO"
+            default 21
+            depends on ESPCAMTRIP_SD_MODE_SDSPI
+
+    endmenu
+
+endmenu

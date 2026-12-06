@@ -1,0 +1,38 @@
+idf_component_register(
+    SRCS
+        "src/apriltag.c"
+        "src/apriltag_pose.c"
+        "src/apriltag_quad_thresh.c"
+        "src/tag36h11.c"
+        "src/common/g2d.c"
+        "src/common/homography.c"
+        "src/common/image_u8.c"
+        "src/common/image_u8x3.c"
+        "src/common/image_u8x4.c"
+        "src/common/matd.c"
+        "src/common/pthreads_cross.c"
+        "src/common/string_util.c"
+        "src/common/svd22.c"
+        "src/common/time_util.c"
+        "src/common/unionfind.c"
+        "src/common/workerpool.c"
+        "src/common/zarray.c"
+        "src/common/zhash.c"
+        "src/common/zmaxheap.c"
+    INCLUDE_DIRS
+        "src"
+        "src/common"
+    REQUIRES
+        pthread
+)
+
+target_compile_options(${COMPONENT_LIB} PRIVATE
+    -O2
+    -Wno-unused-variable
+    -Wno-unused-function
+    -Wno-unused-but-set-variable
+    -Wno-maybe-uninitialized
+    -Wno-sign-compare
+    -Wno-format
+    -Wno-calloc-transposed-args
+)

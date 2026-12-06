@@ -1,66 +1,29 @@
 # CLAUDE.md
 
-Development guidance for Claude Code when working with this repository.
+Development guidance for AI assistants working on `ESPCAMTRIP`.
 
 ## Project Overview
 
-ESP32-S3-CAM system combining photo capture, AWS S3 upload, and NTRIP RTK corrections.
-See [README.md](README.md) for user documentation.
+Native **ESP-IDF 6.1.1+** firmware for the **Seeed Studio XIAO ESP32S3 Sense** combining geotagged UXGA photo capture, AWS S3 Signature V4 upload, NTRIP RTK corrections (with NTRIP Atlas global auto-discovery), and AprilTag (`tag36h11`) precision landing over MAVLink v2.
 
-**Target hardware**: Seeed Studio XIAO ESP32S3 Sense
+## Build & Configuration
 
-## Build and Development
+- Toolchain: ESP-IDF `v6.1.1` (`source ~/esp/esp-idf-v6.1/export.sh`, Homebrew `python3` first on `PATH` on macOS).
+- Target: `esp32s3` (8 MB QIO flash, 8 MB OPI PSRAM, USB Serial/JTAG console).
+- Build: `idf.py build`
+- Options: `main/Kconfig.projbuild` (`idf.py menuconfig` -> **ESPCAMTRIP Configuration**).
 
-Arduino IDE/PlatformIO project for ESP32-S3. Use standard workflows.
+## Project Structure
 
-**Key files:**
-- `ESPCAMTRIP/ESPCAMTRIP.ino` - Main application and compile-time flags
-- `ESPCAMTRIP/config.h` / `config.cpp` - Configuration system
-- `ESPCAMTRIP/*_manager.{h,cpp}` - Manager classes
+- `main/` — Application managers and FreeRTOS tasks (`app_main.cpp`, `config`, `storage_manager`, `wifi_manager`, `power_manager`, `psram_manager`, `camera_manager`, `camera_mode_manager`, `exif_gps_static`, `apriltag_manager`, `gps_manager`, `mavlink_manager`, `ntrip_client`, `upload_manager`, `system_state`).
+- `components/ntrip_atlas/` — Native ESP-IDF port of `Bwooce/ntrip-atlas` (122 compiled global services from `ntrip-atlas-data`, streaming sourcetable parser, `esp_tls` + NVS backend).
+- `components/apriltag/` — Native ESP-IDF component built from `raspiduino/apriltag-esp32` (`tag36h11` + 6DOF pose estimation).
+- `managed_components/espressif__esp32-camera/` — Managed via `main/idf_component.yml`.
 
-## Architecture
+## Hardware / Peripheral Ownership
 
-Modular manager-based architecture with FreeRTOS tasks:
-
-### Managers
-- **CameraManager**: Hardware init, capture, power control
-- **StorageManager**: Thread-safe SD operations (semaphore protected)
-- **WiFiManager**: Network and NTP
-- **UploadManager**: S3 uploads with retry logic
-- **NtripClient**: RTCM processing and validation
-- **PowerManager**: CPU scaling and sleep modes
-- **SystemState**: Global state coordination
-
-### Tasks
-- **Main loop**: Buttons and health monitoring
-- **CameraTask** (Core 0): Photo capture
-- **UploadTask** (Core 0): S3 uploads
-- **NTRIPClient** (Core 1): RTCM streaming
-
-## Pin Configuration
-
-| Function | GPIO |
-|----------|------|
-| Capture Button | 2 (D0) |
-| Upload Button | 4 (D2) |
-| Status LED | 21 |
-| RTCM TX | 6 |
-| RTCM RX | 7 |
-
-## RTCM Output Modes
-
-Compile-time flags at top of `ESPCAMTRIP.ino`:
-
-```cpp
-#define RTCM_OUTPUT_MAVLINK  // For flight controllers (default)
-// #define RTCM_OUTPUT_RAW   // For direct GPS receiver connection
-#define RTCM_RAW_BAUD_RATE 115200
-```
-
-## Thread Safety
-
-StorageManager uses FreeRTOS semaphores. Other managers coordinate through SystemState.
-
-## Memory
-
-Custom partition table with SPIFFS alongside SD card. Includes memory monitoring.
+- **SDSPI (default)**: MOSI=9, MISO=8, CLK=7, CS=21 (XIAO ESP32S3 Sense onboard microSD). Do not reuse GPIO 7, 8, 9, or 21 when SDSPI is enabled.
+- **UART1 (`GPSManager`)**: TX=5, RX=6 — NMEA RX from GNSS receiver and optional raw RTCM3 TX (`CONFIG_ESPCAMTRIP_RTCM_OUTPUT_RAW`).
+- **UART2 (`MAVLinkManager`)**: TX=43, RX=44 — MAVLink v2 (`0xFD`) TX (`HEARTBEAT`, `LANDING_TARGET`, `GPS_RTCM_DATA`) and RX (`GPS_RAW_INT`, `GLOBAL_POSITION_INT`).
+- **USB Serial/JTAG**: GPIO 19/20 — Console logging (`CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`).
+- **Never touch GPIO 26–37**: Reserved for ESP32-S3 Flash and Octal PSRAM.
